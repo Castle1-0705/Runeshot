@@ -13,6 +13,7 @@ public class CWeapon : MonoBehaviour
     [SerializeField] private string _triggerActionName = "TriggerWeapon";
     [SerializeField] private bool _usePlayerInput = true; 
     [SerializeField] private SpriteRenderer _weaponRenderer;
+    [SerializeField] private CWeaponDataSO[] _quickSlotWeapons = new CWeaponDataSO[3];
     #endregion
 
     #region 내부 변수
@@ -23,6 +24,7 @@ public class CWeapon : MonoBehaviour
     private CPlayerStatusHandler _playerStatus;
     private CEnemyStatusHandler _enemyStatus;
     private readonly Dictionary<CWeaponDataSO, int> _magazines = new Dictionary<CWeaponDataSO, int>();
+    private readonly bool[] _ownedWeapons = new bool[3];
     private IitemContainer _ammoSource;
     private float _reloadEndTime;
     private int _weaponSortingOrder;
@@ -62,6 +64,11 @@ public class CWeapon : MonoBehaviour
         _playerState = GetComponentInParent<CPlayerStateController>();
         _playerStatus = GetComponentInParent<CPlayerStatusHandler>();
         _enemyStatus = GetComponentInParent<CEnemyStatusHandler>();
+
+        if (_usePlayerInput && _enemyStatus == null)
+        {
+            RegisterOwnedWeapon(_data);
+        }
 
         if (_muzzle != null)
         {
@@ -293,15 +300,20 @@ public class CWeapon : MonoBehaviour
             return false;
         }
 
+        int weaponSlot = GetWeaponSlot(data);
+        if (fromPickup && _usePlayerInput && _enemyStatus == null)
+        {
+            if (weaponSlot < 0 || _ownedWeapons[weaponSlot])
+            {
+                return false;
+            }
+            RegisterOwnedWeapon(data);
+        }
+
         if (_data == data && !fromPickup)
         {
             UpdateWeaponVisual();
             return true;
-        }
-
-        if (_playerState != null)
-        {
-            _magazines.Clear();
         }
 
         IsReloading = false;
@@ -314,6 +326,59 @@ public class CWeapon : MonoBehaviour
         }
 
         return true;
+    }
+
+    private int GetWeaponSlot(CWeaponDataSO data)
+    {
+        if (data == null || _quickSlotWeapons == null)
+        {
+            return -1;
+        }
+
+        for (int i = 0; i < _quickSlotWeapons.Length && i < _ownedWeapons.Length; i++)
+        {
+            if (_quickSlotWeapons[i] == data)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void RegisterOwnedWeapon(CWeaponDataSO data)
+    {
+        int index = GetWeaponSlot(data);
+        if (index < 0)
+        {
+            return;
+        }
+
+        _ownedWeapons[index] = true;
+        if (!_magazines.ContainsKey(data))
+        {
+            _magazines.Add(data, data.MagazineSize);
+        }
+    }
+
+    public CWeaponDataSO GetOwnedWeapon(int index)
+    {
+        if (index < 0 || index >= _ownedWeapons.Length || !_ownedWeapons[index] ||
+            _quickSlotWeapons == null || index >= _quickSlotWeapons.Length)
+        {
+            return null;
+        }
+        return _quickSlotWeapons[index];
+    }
+
+    public bool TrySwitchWeapon(int index)
+    {
+        CWeaponDataSO data = GetOwnedWeapon(index);
+        if (!_usePlayerInput || _enemyStatus != null || !CanRunCombat() ||
+            !isActiveAndEnabled || IsPlayerDead() || data == null)
+        {
+            return false;
+        }
+        return EquipWeapon(data);
     }
 
     public bool TryFire(Vector2 direction)

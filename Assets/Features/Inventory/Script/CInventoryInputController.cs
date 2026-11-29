@@ -167,6 +167,12 @@ public class CInventoryInputController : MonoBehaviour
     private void UseQuickSlot(int slotIndex)
     {
         CInventoryManager inventory = CInventoryManager.Instance;
+        if (inventory != null && inventory.IsWeaponQuickSlot(slotIndex))
+        {
+            inventory.TrySwitchWeapon(slotIndex);
+            return;
+        }
+
         if (inventory != null && inventory.TryUseConsumable(slotIndex))
         {
             CSoundControllerUI.PlaySound(_soundDrink);

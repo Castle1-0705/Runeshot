@@ -33,6 +33,14 @@ public class CItemSlotController : MonoBehaviour, IDropHandler
         _item.UpdateSlotItem(item);
     }
 
+    public void UpdateWeaponSlot(CWeaponDataSO data)
+    {
+        if (_item != null)
+        {
+            _item.UpdateWeaponIcon(data);
+        }
+    }
+
     public void CancelDrag()
     {
         if (_item != null)
