@@ -35,7 +35,7 @@ public class CEnemyHPHandler : CHPHandler<CEnemyStatusDataSO>
         OnHealInvoke();
     }
      
-    private void SetFalse()
+    protected virtual void SetFalse()
     { 
         gameObject.SetActive(false);
         HP = MaxHP;

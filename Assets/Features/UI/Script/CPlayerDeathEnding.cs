@@ -4,13 +4,17 @@ using UnityEngine;
 
 public class CPlayerDeathEnding : MonoBehaviour
 {
+    [SerializeField] CPlayerHPHandler _playerHP;
 
     void Start()
     {
-        
+        _playerHP.OnDeath += DeathEnding;
     }
 
-    
+    private void DeathEnding()
+    {
+
+    }
     void Update()
     {
         
