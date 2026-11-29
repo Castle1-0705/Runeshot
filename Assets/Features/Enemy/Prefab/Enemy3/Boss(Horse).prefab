@@ -2133,7 +2133,7 @@ MonoBehaviour:
   _meleeAttack: {fileID: 5264859269640265551}
   _rangeAttack: {fileID: 2892317310372394637}
   _lineRen: {fileID: 2738313183821113976}
-  _enemyHP: {fileID: 0}
+  _enemyHP: {fileID: 989336085425924700}
   _poCol: {fileID: 8060970005797414642}
   _coltr: {fileID: 5407622935511012941}
   _point: {fileID: 5573214325504388902}
