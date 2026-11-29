@@ -19,6 +19,24 @@ public class CStatusEffectHandler : MonoBehaviour
     public IReadOnlyDictionary<string, CStatusEffect> EffectsMap => _effectsMap; 
     #endregion
 
+    private void OnDestroy()
+    {
+        CancelAllEffects();
+    }
+
+    public void CancelAllEffects()
+    {
+        while (_statusEffects.Count > 0)
+        {
+            int index = _statusEffects.Count - 1;
+            CStatusEffect effect = _statusEffects[index];
+            _statusEffects.RemoveAt(index);
+            effect.CancelEffect();
+            effect.DurationTimer = 0.0f;
+        }
+        _effectsMap.Clear();
+    }
+
     public void ApplyStatusEffect<T>(CStatusEffect effect, T target)
     {
         if(!_effectsMap.ContainsKey(effect.EffectName))

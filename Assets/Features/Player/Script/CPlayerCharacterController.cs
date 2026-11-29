@@ -49,13 +49,27 @@ public class CPlayerCharacterController : CSingleton<CPlayerCharacterController>
 
         _hpHandler.OnDeath -= HandlePlayerDeath;
         _hpHandler.OnDeath += HandlePlayerDeath;
+        _gameManager.OnStateChanged -= HandleGameStateChanged;
+        _gameManager.OnStateChanged += HandleGameStateChanged;
     }
 
     private void OnDisable()
     {
+        if (_gameManager != null)
+        {
+            _gameManager.OnStateChanged -= HandleGameStateChanged;
+        }
         if (_hpHandler != null)
         {
             _hpHandler.OnDeath -= HandlePlayerDeath;
+        }
+    }
+
+    private void HandleGameStateChanged(EGameState state)
+    {
+        if (state != EGameState.Playing && _statusEffectHandler != null)
+        {
+            _statusEffectHandler.CancelAllEffects();
         }
     }
 
