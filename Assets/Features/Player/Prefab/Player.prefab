@@ -53,6 +53,10 @@ MonoBehaviour:
   _triggerActionName: TriggerWeapon
   _usePlayerInput: 1
   _weaponRenderer: {fileID: 4400629254320540170}
+  _quickSlotWeapons:
+  - {fileID: 11400000, guid: 9223801bd24f4c3c8ee3e0805ece8c7e, type: 2}
+  - {fileID: 11400000, guid: 8825ca491b3e4daea4fe7f02df763e19, type: 2}
+  - {fileID: 11400000, guid: 60bda336e9d342378e0d029c93a8f690, type: 2}
 --- !u!1 &1912541226460858926
 GameObject:
   m_ObjectHideFlags: 0

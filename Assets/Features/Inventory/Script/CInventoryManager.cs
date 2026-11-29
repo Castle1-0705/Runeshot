@@ -134,6 +134,47 @@ public class CInventoryManager : CSingleton<CInventoryManager> , IitemContainer
         if (_player != null && _player.Weapon != null)
         {
             _player.Weapon.SetAmmoSource(this);
+            _player.Weapon.OnWeaponChanged += UpdateWeaponQuickSlots;
+            UpdateWeaponQuickSlots(_player.Weapon.Data);
+        }
+    }
+
+    protected override void OnDestroy()
+    {
+        if (_player != null && _player.Weapon != null)
+        {
+            _player.Weapon.OnWeaponChanged -= UpdateWeaponQuickSlots;
+        }
+        base.OnDestroy();
+    }
+
+    public bool IsWeaponQuickSlot(int index)
+    {
+        return index >= 3 && index <= 5;
+    }
+
+    public bool TrySwitchWeapon(int index)
+    {
+        if (!IsWeaponQuickSlot(index) || _player == null || _player.Weapon == null)
+        {
+            return false;
+        }
+        return _player.Weapon.TrySwitchWeapon(index - 3);
+    }
+
+    private void UpdateWeaponQuickSlots(CWeaponDataSO data)
+    {
+        for (int i = 3; i <= 5 && i < _inventorySlots.Count; i++)
+        {
+            if (_inventorySlots[i] != null)
+            {
+                CWeaponDataSO ownedWeapon = null;
+                if (_player != null && _player.Weapon != null)
+                {
+                    ownedWeapon = _player.Weapon.GetOwnedWeapon(i - 3);
+                }
+                _inventorySlots[i].UpdateWeaponSlot(ownedWeapon);
+            }
         }
     }
 
@@ -175,7 +216,7 @@ public class CInventoryManager : CSingleton<CInventoryManager> , IitemContainer
 
     public bool TryUseConsumable(int index)
     {
-        if ((CGameManager.Instance != null && !CGameManager.Instance.IsPlaying) || index < 0 || index >= _inventory.Count)
+        if ((CGameManager.Instance != null && !CGameManager.Instance.IsPlaying) || IsWeaponQuickSlot(index) || index < 0 || index >= _inventory.Count)
         {
             return false;
         }
@@ -227,7 +268,7 @@ public class CInventoryManager : CSingleton<CInventoryManager> , IitemContainer
 
 		for (int i = 0; i <_inventory.Count; i++)
 		{
-			if (_inventorySlots[i].SlotType != EItemtype.None)
+			if (IsWeaponQuickSlot(i) || _inventorySlots[i].SlotType != EItemtype.None)
 			{
 				continue;
             }
@@ -253,7 +294,7 @@ public class CInventoryManager : CSingleton<CInventoryManager> , IitemContainer
 
         leftAmount = amount;
         if ((CGameManager.Instance != null && !CGameManager.Instance.IsPlaying) || item == null || amount <= 0 || item.ItemType == EItemtype.Weapon ||
-            index < 0 || index >= _inventory.Count)
+            index < 0 || index >= _inventory.Count || IsWeaponQuickSlot(index))
         {
             return false;
         }
