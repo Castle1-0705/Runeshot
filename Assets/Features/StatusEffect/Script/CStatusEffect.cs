@@ -1,4 +1,5 @@
 ﻿using Cysharp.Threading.Tasks;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
@@ -38,21 +39,53 @@ public abstract class CStatusEffect
     {
         _statusEffectHandler = statusEffectHandler;
 
-        _cts = new CancellationTokenSource();
+        CancelEffect();
+
+        CancellationToken targetToken = statusEffectHandler.GetCancellationTokenOnDestroy();
+        if (target is Component component)
+        {
+            targetToken = component.GetCancellationTokenOnDestroy();
+        }
+        _cts = CancellationTokenSource.CreateLinkedTokenSource(
+            statusEffectHandler.GetCancellationTokenOnDestroy(), targetToken);
 
         _durationTimer = _duration;
 
-        Effect<T>(target, _cts.Token).Forget();
+        RunEffect(target, _cts, statusEffectHandler).Forget();
     }
 
+
+    private async UniTask RunEffect<T>(T target, CancellationTokenSource source, CStatusEffectHandler handler)
+    {
+        CancellationToken token = source.Token;
+        try
+        {
+            await Effect(target, token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (_cts == source)
+            {
+                _cts = null;
+                if (handler != null)
+                {
+                    handler.RemoveStatusEffect(this);
+                }
+            }
+            source.Dispose();
+        }
+    }
 
     public virtual void CancelEffect()
     {
         if(_cts != null)
         {
-            _cts.Cancel();
-            _cts.Dispose();
+            CancellationTokenSource source = _cts;
             _cts = null;
+            source.Cancel();
         }
     }
 
@@ -84,7 +117,13 @@ public class CStatusEffectHeal : CStatusEffect
             {
                 break;
             }
-             
+
+            if (Time.timeScale <= 0.0f)
+            {
+                await UniTask.Yield(ct);
+                continue;
+            }
+
             hp.OnHeal(_healAmount).Forget();
 
             _durationTimer -= Time.deltaTime;
@@ -92,7 +131,7 @@ public class CStatusEffectHeal : CStatusEffect
             await UniTask.Yield(ct);
         }
 
-        RemoveEffect(_statusEffectHandler);
+
     }
 }
 
@@ -114,6 +153,12 @@ public class CStatusEffectDamage : CStatusEffect
                 break;
             }
 
+            if (Time.timeScale <= 0.0f)
+            {
+                await UniTask.Yield(ct);
+                continue;
+            }
+
             hp.OnHit(1f).Forget();
 
             _durationTimer -= Time.deltaTime;
@@ -121,7 +166,7 @@ public class CStatusEffectDamage : CStatusEffect
             await UniTask.Yield(ct);
         }
 
-        RemoveEffect(_statusEffectHandler);
+
     }
 }
 
@@ -139,20 +184,26 @@ public class CStatusEffectApplyModifier : CStatusEffect
         }
 
         modifierHandler.ApplyModifierWithCheck(_modifier);
-
-        while (_durationTimer > 0)
+        try
         {
-            if (ct.IsCancellationRequested)
+            while (_durationTimer > 0)
             {
-                break;
-            }
+                if (ct.IsCancellationRequested)
+                {
+                    break;
+                }
 
-            _durationTimer -= Time.deltaTime;
-            await UniTask.Yield(ct);
+                _durationTimer -= Time.deltaTime;
+                await UniTask.Yield(ct);
+            }
+        }
+        finally
+        {
+            if (modifierHandler != null)
+            {
+                modifierHandler.RemoveModifier(_modifier);
+            }
         }
 
-        modifierHandler.RemoveModifier(_modifier);
-
-        RemoveEffect(_statusEffectHandler);
     }
 }
