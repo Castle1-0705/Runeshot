@@ -56,6 +56,21 @@ public class CDragableItemController : MonoBehaviour, IDragHandler, IBeginDragHa
 
     }
 
+    public void UpdateWeaponIcon(CWeaponDataSO data)
+    {
+        _itemData = null;
+        if (data != null)
+        {
+            _itemImage.sprite = data.WeaponSprite;
+        }
+        else
+        {
+            _itemImage.sprite = null;
+        }
+        _itemImage.enabled = _itemImage.sprite != null;
+        _amountText.enabled = false;
+    }
+
     public void OnBeginDrag(PointerEventData eventData)
     {
         _isDragCancelled = false;
@@ -158,6 +173,11 @@ public class CDragableItemController : MonoBehaviour, IDragHandler, IBeginDragHa
         if (slot is CItemWeaponSlotController)
         {
             TryEquipWeapon();
+            return;
+        }
+
+        if (slot.ItemContainer is CInventoryManager inventory && inventory.IsWeaponQuickSlot(slot.SlotIndex))
+        {
             return;
         }
 
