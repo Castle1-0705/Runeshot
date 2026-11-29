@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public enum EGameState
 {
@@ -10,11 +11,16 @@ public enum EGameState
 
 public class CGameManager : MonoBehaviour
 {
+    #region 인스펙터
+    [SerializeField] private string _mainMenuSceneName = "TitleScene";
+    #endregion
+
     #region 내부 변수
     private static CGameManager _instance;
     private EGameState _currentState = EGameState.Playing;
     private bool _isChestPaused;
     private bool _isOptionPaused;
+    private bool _isReturningToMainMenu;
     #endregion
 
     #region 프로퍼티
@@ -64,6 +70,7 @@ public class CGameManager : MonoBehaviour
             return;
         }
 
+        _isReturningToMainMenu = false;
         _currentState = EGameState.Playing;
         _isChestPaused = false;
         _isOptionPaused = false;
@@ -117,6 +124,23 @@ public class CGameManager : MonoBehaviour
 
         _isOptionPaused = isPaused;
         UpdateTimeScale();
+    }
+
+    public void ReturnToMainMenu()
+    {
+        if (_instance != this || _isReturningToMainMenu)
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(_mainMenuSceneName) || !Application.CanStreamedLevelBeLoaded(_mainMenuSceneName))
+        {
+            Debug.LogError($"메인 메뉴 씬을 불러올 수 없음: {_mainMenuSceneName}");
+            return;
+        }
+
+        _isReturningToMainMenu = true;
+        SceneManager.LoadScene(_mainMenuSceneName);
     }
 
     private void UpdateTimeScale()

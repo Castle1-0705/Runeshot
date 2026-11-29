@@ -105,7 +105,16 @@ public class COptionPenel : MonoBehaviour
         }
         if (_gameManager != null)
         {
+            _gameManager.OnStateChanged -= HandleGameStateChanged;
             _gameManager.SetOptionPaused(false);
+        }
+    }
+
+    private void HandleGameStateChanged(EGameState state)
+    {
+        if (state != EGameState.Playing)
+        {
+            Resume();
         }
     }
 
@@ -118,15 +127,29 @@ public class COptionPenel : MonoBehaviour
              (_displayPenel != null && _displayPenel.activeInHierarchy) ||
              (_keyPenel != null && _keyPenel.activeInHierarchy));
 
+        if (_gameManager != null)
+        {
+            _gameManager.OnStateChanged -= HandleGameStateChanged;
+        }
         _gameManager = CGameManager.Instance;
         if (_gameManager != null)
         {
+            if (isActiveAndEnabled)
+            {
+                _gameManager.OnStateChanged += HandleGameStateChanged;
+            }
             _gameManager.SetOptionPaused(isOpen);
         }
     }
 
     public void OpenOption()
     {
+        if (CGameManager.Instance != null && !CGameManager.Instance.IsPlaying)
+        {
+            Resume();
+            return;
+        }
+
         if ((_soundPenel != null && _soundPenel.activeSelf) ||
             (_displayPenel != null && _displayPenel.activeSelf) ||
             (_keyPenel != null && _keyPenel.activeSelf))
@@ -178,7 +201,7 @@ public class COptionPenel : MonoBehaviour
 
     private void ShowPanel(GameObject panel)
     {
-        if (panel == null || (CGameManager.Instance != null && CGameManager.Instance.IsGameOver))
+        if (panel == null || (CGameManager.Instance != null && !CGameManager.Instance.IsPlaying))
         {
             return;
         }
